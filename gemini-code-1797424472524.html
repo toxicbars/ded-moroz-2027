@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Почта Деда Мороза • 2027</title>
+    <style>
+        /* Полностью автономные стили без внешних зависимостей и CDN (работает без VPN) */
+        :root {
+            --bg-top: #14142B;
+            --bg-mid: #26264A;
+            --bg-bot: #192b54;
+            --santa-red: #E63946;
+            --santa-pink: #FF1493;
+            --mandarin: #F38706;
+            --gold: #FFD166;
+            --mint: #86D2C5;
+            --card-bg: rgba(20, 20, 43, 0.84);
+            --card-border: rgba(255, 255, 255, 0.16);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 55%, var(--bg-bot) 100%);
+            color: #FFFFFF;
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Холст падающего снега */
+        #snowCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Силуэты заснеженных ёлок по нижнему краю экрана */
+        .bottom-forest {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 170px;
+            pointer-events: none;
+            z-index: 2;
+            overflow: hidden;
+        }
+
+        .bottom-forest svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Основной контейнер */
+        .main-wrapper {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 36px 16px 110px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* Шапка */
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+            animation: fadeSlideUp 0.6s ease-out forwards;
+        }
+
+        /* Заголовок с шапочкой и бородой на букве «о» */
+        .main-title {
+            font-size: clamp(2rem, 6.2vw, 3.15rem);
+            font-weight: 900;
+            line-height: 1.25;
+            letter-spacing: -0.02em;
+            color: #FFFFFF;
+            margin-bottom: 16px;
+            padding-top: 16px;
+            padding-bottom: 12px;
+        }
+
+        .moroz-word {
+            color: var(--santa-red);
+            text-shadow: 0 0 24px rgba(230, 57, 70, 0.55), 0 2px 10px rgba(0, 0, 0, 0.4);
+            display: inline-block;
+            white-space: nowrap;
+        }
+
+        .santa-letter-o {
+            position: relative;
+            display: inline-block;
+            color: var(--santa-red);
+            z-index: 2;
+        }
+
+        /* Шапочка Деда Мороза на букве «о» */
+        .santa-hat-svg {
+            position: absolute;
+            top: -0.44em;
+            left: -0.18em;
+            width: 1.15em;
+            height: 0.85em;
+            pointer-events: none;
+            z-index: 4;
+            filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+        }
+
+        /* Борода Деда Мороза под буквой «о» */
+        .santa-beard-svg {
+            position: absolute;
+            bottom: -0.36em;
+            left: -0.22em;
+            width: 1.02em;
+            height: 0.72em;
+            pointer-events: none;
+            z-index: 3;
+            filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.4));
+        }
+
+        .subtitle {
+            color: rgba(255, 255, 255, 0.82);
+            font-size: 15px;
+            line-height: 1.6;
+            max-width: 470px;
+            margin: 0 auto;
+        }
+
+        /* Стеклянная карточка формы */
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+            border-radius: 28px;
+            padding: 28px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            animation: fadeSlideUp 0.65s ease-out forwards;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--mint);
+        }
+
+        .char-counter {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.45);
+        }
+
+        .form-input,
+        .form-textarea {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1.5px solid rgba(255, 255, 255, 0.16);
+            border-radius: 18px;
+            padding: 14px 16px;
+            color: #FFFFFF;
+            font-family: inherit;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.25s, background 0.25s, box-shadow 0.25s;
+        }
+
+        .form-input::placeholder,
+        .form-textarea::placeholder {
+            color: rgba(255, 255, 255, 0.38);
+        }
+
+        .form-input:focus,
+        .form-textarea:focus {
+            border-color: var(--mint);
+            background: rgba(255, 255, 255, 0.11);
+            box-shadow: 0 0 0 4px rgba(134, 210, 197, 0.15);
+        }
+
+        .form-textarea {
+            resize: none;
+            min-height: 128px;
+            line-height: 1.55;
+        }
+
+        .input-error {
+            border-color: var(--santa-red) !important;
+            box-shadow: 0 0 0 4px rgba(230, 57, 70, 0.2) !important;
+        }
+
+        /* Главная кнопка */
+        .btn-primary {
+            width: 100%;
+            padding: 16px 24px;
+            border: none;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #FF1493 0%, #E63946 52%, #F38706 100%);
+            color: #FFFFFF;
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.01em;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 12px 28px rgba(255, 20, 147, 0.36);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 16px 34px rgba(230, 57, 70, 0.55);
+        }
+
+        .btn-primary:active {
+            transform: translateY(1px) scale(0.99);
+        }
+
+        .privacy-note {
+            text-align: center;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+            margin-top: 14px;
+        }
+
+        /* Экран анимации отправки */
+        .sending-card {
+            text-align: center;
+            padding: 48px 24px;
+        }
+
+        .envelope-circle {
+            width: 92px;
+            height: 92px;
+            margin: 0 auto 22px;
+            border-radius: 26px;
+            background: linear-gradient(135deg, #E63946, #F77F00);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 16px 36px rgba(230, 57, 70, 0.45);
+        }
+
+        .animate-fly {
+            animation: flyAway 1.15s cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards;
+        }
+
+        /* ЭКРАН РЕЗУЛЬТАТА: Новогодняя открытка-иллюстрация */
+        .postcard-wrapper {
+            animation: fadeSlideUp 0.6s ease-out forwards;
+        }
+
+        .postcard-canvas-frame {
+            border-radius: 26px;
+            overflow: hidden;
+            border: 2px solid rgba(255, 209, 102, 0.4);
+            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 40px rgba(134, 210, 197, 0.18);
+            background: #14142B;
+            margin-bottom: 16px;
+        }
+
+        #postcardPreviewCanvas {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        /* Блок пасхалки для Саш */
+        .sasha-easter-egg {
+            background: linear-gradient(135deg, rgba(255, 20, 147, 0.22), rgba(255, 209, 102, 0.16));
+            border: 1.5px dashed rgba(255, 209, 102, 0.68);
+            border-radius: 18px;
+            padding: 15px 17px;
+            margin-bottom: 14px;
+            font-size: 14.5px;
+            line-height: 1.55;
+            color: #FFF3D1;
+        }
+
+        .sasha-easter-egg strong {
+            color: var(--gold);
+            display: block;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 5px;
+        }
+
+        /* Карточка с ответом Деда Мороза */
+        .reply-box-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--card-border);
+            border-radius: 22px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .santa-reply-label {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--mint);
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .santa-reply-text {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 16px;
+            line-height: 1.62;
+            color: rgba(255, 255, 255, 0.96);
+        }
+
+        /* Кнопки под открыткой */
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .btn-full-span {
+            grid-column: 1 / -1;
+        }
+
+        .btn-secondary {
+            width: 100%;
+            padding: 15px 18px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1.5px solid rgba(255, 255, 255, 0.18);
+            color: #FFFFFF;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.17);
+            transform: translateY(-1px);
+        }
+
+        /* Всплывающее уведомление (тост) */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background: #101e3b;
+            border: 1.5px solid var(--gold);
+            color: #FFFFFF;
+            padding: 12px 20px;
+            border-radius: 16px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s, transform 0.3s;
+            max-width: 92vw;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .footer {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            padding: 14px 16px 22px;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.55);
+        }
+
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes flyAway {
+            0% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+            30% { transform: translateY(12px) scale(0.95) rotate(-4deg); opacity: 1; }
+            100% { transform: translateY(-160px) translateX(90px) scale(0.4) rotate(18deg); opacity: 0; }
+        }
+
+        @media (max-width: 520px) {
+            .glass-card { padding: 22px 18px; }
+            .action-buttons { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Фоновый снег -->
+    <canvas id="snowCanvas"></canvas>
+
+    <!-- Нижний фоновый лес с заснеженными ёлками (встроенный SVG) -->
+    <div class="bottom-forest" aria-hidden="true">
+        <svg viewBox="0 0 1440 180" preserveAspectRatio="none">
+            <!-- Дальний слой сугробов -->
+            <path d="M0,120 Q240,85 480,115 T960,105 T1440,120 L1440,180 L0,180 Z" fill="#0d1d3a" opacity="0.85"/>
+            <!-- Задние ёлки -->
+            <g fill="#0b1933">
+                <polygon points="70,135 95,55 120,135"/>
+                <polygon points="160,140 190,45 220,140"/>
+                <polygon points="330,135 355,60 380,135"/>
+                <polygon points="520,140 550,50 580,140"/>
+                <polygon points="880,135 910,48 940,135"/>
+                <polygon points="1080,140 1110,55 1140,140"/>
+                <polygon points="1270,135 1300,42 1330,135"/>
+                <polygon points="1370,140 1395,65 1420,140"/>
+            </g>
+            <!-- Передние заснеженные ёлки -->
+            <g>
+                <!-- Ёлка 1 -->
+                <polygon points="20,160 55,65 90,160" fill="#0f294a"/>
+                <polygon points="55,65 40,102 55,96 70,102" fill="#e6f2ff" opacity="0.9"/>
+                <!-- Ёлка 2 -->
+                <polygon points="110,165 148,52 186,165" fill="#133259"/>
+                <polygon points="148,52 131,96 148,89 165,96" fill="#ffffff" opacity="0.92"/>
+                <!-- Ёлка 3 -->
+                <polygon points="1220,165 1258,50 1296,165" fill="#133259"/>
+                <polygon points="1258,50 1241,94 1258,87 1275,94" fill="#ffffff" opacity="0.92"/>
+                <!-- Ёлка 4 -->
+                <polygon points="1325,162 1362,62 1399,162" fill="#0f294a"/>
+                <polygon points="1362,62 1347,100 1362,94 1377,100" fill="#e6f2ff" opacity="0.9"/>
+            </g>
+            <!-- Передний снежный покров -->
+            <path d="M0,148 Q320,122 680,148 T1440,142 L1440,180 L0,180 Z" fill="#dcebf7" opacity="0.16"/>
+        </svg>
+    </div>
+
+    <!-- Уведомление-тост -->
+    <div id="toast" class="toast" role="status">
+        <span id="toastIcon">✨</span>
+        <span id="toastText">Сообщение</span>
+    </div>
+
+    <!-- Основной контент -->
+    <main class="main-wrapper">
+
+        <!-- Заголовок -->
+        <header class="header">
+            <h1 class="main-title">
+                Почта Деда
+                <span class="moroz-word">М<span class="santa-letter-o">о<!-- Шапочка Деда Мороза на первой букве «о» --><svg class="santa-hat-svg" viewBox="0 0 64 48" fill="none" aria-hidden="true">
+                            <!-- Красный колпак -->
+                            <path d="M12 33 C14 14, 34 6, 54 14 C46 18, 43 24, 44 33 Z" fill="#E63946"/>
+                            <path d="M12 33 C16 18, 32 10, 50 14 C38 15, 28 21, 24 33 Z" fill="#FF5A67" opacity="0.5"/>
+                            <!-- Белый меховой отворот -->
+                            <rect x="8" y="29" width="39" height="10" rx="5" fill="#FFFFFF"/>
+                            <!-- Белый помпон -->
+                            <circle cx="55" cy="15" r="6.5" fill="#FFFFFF"/>
+                        </svg><!-- Пышная белая борода под первой буквой «о» --><svg class="santa-beard-svg" viewBox="0 0 64 44" fill="none" aria-hidden="true">
+                            <path d="M8 6 C6 18, 14 34, 32 41 C50 34, 58 18, 56 6 C48 12, 40 13, 32 10 C24 13, 16 12, 8 6 Z" fill="#FFFFFF"/>
+                            <path d="M16 14 C18 24, 24 32, 32 36 C40 32, 46 24, 48 14" stroke="#DCE8F5" stroke-width="2" stroke-linecap="round"/>
+                        </svg></span>роза</span>
+            </h1>
+
+            <p class="subtitle">
+                Сегодня — без списков покупок и материальных подарков. Напиши своё самое тёплое, искреннее и настоящее желание на новый 2027 год.
+            </p>
+        </header>
+
+        <!-- ЭКРАН 1: ФОРМА -->
+        <section id="formScreen" class="glass-card">
+            <form id="wishForm" novalidate>
+                <div class="form-group">
+                    <div class="form-label-row">
+                        <label for="authorName" class="form-label">Как тебя зовут?</label>
+                    </div>
+                    <input
+                        type="text"
+                        id="authorName"
+                        class="form-input"
+                        maxlength="50"
+                        placeholder="Например: Никита, Анна Смирнова или Саша Иванов"
+                        autocomplete="off"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <div class="form-label-row">
+                        <label for="wishText" class="form-label">Твоё самое искреннее желание на 2027 год</label>
+                        <span id="charCounter" class="char-counter">0 / 350</span>
+                    </div>
+                    <textarea
+                        id="wishText"
+                        class="form-textarea"
+                        maxlength="350"
+                        placeholder="Напиши то, что действительно важно и от души..."
+                    ></textarea>
+                </div>
+
+                <button type="submit" class="btn-primary">
+                    <span>Отправить в Великий Устюг ✉️</span>
+                </button>
+
+                <p class="privacy-note">
+                    Письмо остаётся только между тобой и новогодним волшебством
+                </p>
+            </form>
+        </section>
+
+        <!-- ЭКРАН 2: АНИМАЦИЯ ОТПРАВКИ -->
+        <section id="sendingScreen" class="glass-card sending-card hidden">
+            <div id="flyingEnvelope" class="envelope-circle">
+                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                </svg>
+            </div>
+            <h2 style="font-size: 22px; font-weight: 800; margin-bottom: 8px;">Запечатываем сургучом...</h2>
+            <p style="font-size: 14px; color: var(--mint);">Отправляем твою мечту экспресс-санями в Великий Устюг</p>
+        </section>
+
+        <!-- ЭКРАН 3: ОТКРЫТКА-ИЛЛЮСТРАЦИЯ (ПРЕВЬЮ CANVAS) И ОТВЕТ ДЕДА МОРОЗА -->
+        <section id="resultScreen" class="postcard-wrapper hidden">
+            <!-- Пасхалка для всех Саш -->
+            <div id="sashaEasterEggBox" class="sasha-easter-egg hidden">
+                <strong>🎅 Особая пометка Деда Мороза:</strong>
+                Ох ты ж! Признаюсь честно: в этом году я уже совсем запутался в Александрах — многовато вас в одном месте собралось! Но ты не переживай: в моей канцелярии всё учтено, все пожелания Саш услышим и обязательно исполним!
+            </div>
+
+            <!-- Тёплый ответ с гарантированным мини-приколом -->
+            <div class="reply-box-card">
+                <span class="santa-reply-label">Ответ из Великого Устюга:</span>
+                <p id="cardSantaReply" class="santa-reply-text"></p>
+            </div>
+
+            <!-- Готовая открытка 1080x1350 на Canvas -->
+            <div class="postcard-canvas-frame">
+                <canvas id="postcardPreviewCanvas" width="1080" height="1350"></canvas>
+            </div>
+
+            <!-- Кнопки под открыткой -->
+            <div class="action-buttons">
+                <button type="button" id="toggleWishBtn" class="btn-secondary">
+                    <span id="toggleWishIcon">🙈</span>
+                    <span id="toggleWishText">Скрыть текст</span>
+                </button>
+                <button type="button" id="downloadBtn" class="btn-primary">
+                    <span>Скачать открытку (PNG)</span>
+                </button>
+                <button type="button" id="resetBtn" class="btn-secondary btn-full-span">
+                    <span>Написать ещё одно письмо</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Футер -->
+    <footer class="footer">
+        Почта Деда Мороза • С наступающим 2027 годом!
+    </footer>
+
+    <script>
+        /**
+         * Пул из 14 душевных ответов Деда Мороза.
+         * В КАЖДЫЙ ответ вплетён тёплый узнаваемый мини-прикол без прямого упоминания названия организации.
+         */
+        const SANTA_WISHES = [
+            'Я бережно сохранил твоё письмо в самой тёплой шкатулке Великого Устюга. Пусть 2027 год пройдёт так же ярко, драйвово и масштабно, как лучшие форумы уходящего года, а в сердце всегда живёт спокойная уверенность в себе!',
+            'Желаю, чтобы в новом году твои самые смелые идеи гремели на всю страну, а все дедлайны закрывались легко, с удовольствием и без ночных правок в последний момент. Счастья тебе и настоящего тепла!',
+            'Пусть сил и вдохновения хватает на самые грандиозные медиапроекты, а рядом всегда будет та самая команда мечты — с которой хоть на утреннюю планёрку с кофе, хоть на берег Балтийского моря!',
+            'Твоё желание бережно записано в главную новогоднюю книгу под сургучную печать. Пусть в 2027-м всё работает с первого раза, мандарины всегда будут сладкими, а задуманное сбывается быстрее, чем моргаешь.',
+            'Я поставил на твоём письме самую главную печать волшебства. Пусть в новом году тревоги уступят место лёгкости, а в графике всегда находится время на тёплые встречи у Балтийского моря и душевный отдых!',
+            'Говорят, чудеса случаются с теми, кто умеет по-настоящему мечтать и собирать вокруг себя светлых людей. Пусть каждая новая смена и каждый новый этап в 2027 году приносят радость и гордость за общий результат!',
+            'Пусть в 2027 году твои задумки зажигают сердца людей от Калининграда до Камчатки, а на утренних планёрках звучат только хорошие новости и искренний смех. Я уже обо всём позаботился!',
+            'Твоё желание записано золотыми чернилами в книге добрых перемен. Пусть новый год подарит гармонию внутри, вдохновение без выгорания и проекты, которые шумят на всю страну только по самым добрым поводам!',
+            'Иногда лучшее волшебство — это почувствовать, что рядом надёжные люди, с которыми хоть на край света, хоть в самый жаркий запуск. Пусть 2027 год принесёт тебе много тепла, взаимности и светлых моментов!',
+            'Пусть уходящий год заберёт с собой всю усталость после насыщенных смен и бессонных ночей перед стартом, а новый 2027-й откроет страницу, полную уюта, любви и блестящих побед!',
+            'Я получил твоё письмо и уже шепнул зимним звёздам, чтобы они освещали твой путь в 2027 году. Пусть в твоём доме всегда живёт гармония, а любая творческая задача решается с первого дубля!',
+            'Каждое слово, написанное от души, обладает особой силой. Пусть в новом году мечты сбываются быстрее, чем прилетают новые правки в чат, а каждый день приносит тихое, настоящее счастье!',
+            'Пусть в 2027 году у тебя всегда будет повод улыбнуться, глядя на пройденный путь, а ветер с Балтийского моря приносит только свежие идеи, добрые вести и ощущение, что ты точно на своём месте!',
+            'Обещаю: в новом году у тебя будет достаточно энергии на все задумки, тёплых объятий от близких и таких крутых событий, после которых хочется сказать: «Вот это мы пошумели по-хорошему!»'
+        ];
+
+        /**
+         * Проверка на все формы имени Александр / Александра (пасхалка для Саш)
+         */
+        const SASHA_FORMS = new Set([
+            'саша', 'сашенька', 'сашуля', 'сашулька', 'сашка', 'сашок', 'сашуня',
+            'саня', 'санек', 'санёк', 'санька', 'санюша', 'санечка',
+            'александр', 'александра', 'александер', 'александрина',
+            'алекс', 'шура', 'шурик', 'шурочка', 'шуренька', 'саха'
+        ]);
+
+        function checkIsSasha(name) {
+            if (!name) return false;
+            const normalized = name.toLowerCase().replace(/ё/g, 'е').trim();
+            const words = normalized.split(/[\s,.-]+/);
+            return words.some(w => SASHA_FORMS.has(w));
+        }
+
+        /**
+         * Умное склонение русских имён и фамилий в родительный падеж
+         */
+        const NAME_EXCEPTIONS_GEN = {
+            'лёля': 'Лёли', 'леля': 'Лёли',
+            'лёша': 'Лёши', 'леша': 'Лёши',
+            'люба': 'Любы', 'любовь': 'Любови',
+            'паша': 'Паши', 'павел': 'Павла',
+            'миша': 'Миши', 'михаил': 'Михаила',
+            'саша': 'Саши', 'саня': 'Сани', 'санёк': 'Санька', 'санек': 'Санька',
+            'женя': 'Жени', 'валя': 'Вали', 'шура': 'Шуры',
+            'илья': 'Ильи', 'никита': 'Никиты', 'данила': 'Данилы', 'даниил': 'Даниила',
+            'кирилл': 'Кирилла', 'артём': 'Артёма', 'артем': 'Артёма',
+            'максим': 'Максима', 'денис': 'Дениса', 'антон': 'Антона',
+            'роман': 'Романа', 'рома': 'Ромы', 'дима': 'Димы', 'дмитрий': 'Дмитрия',
+            'сергей': 'Сергея', 'серёжа': 'Серёжи', 'сережа': 'Серёжи',
+            'андрей': 'Андрея', 'алексей': 'Алексея', 'александр': 'Александра',
+            'александра': 'Александры', 'анна': 'Анны', 'аня': 'Ани',
+            'мария': 'Марии', 'маша': 'Маши', 'дарья': 'Дарьи', 'даша': 'Даши',
+            'екатерина': 'Екатерины', 'катя': 'Кати', 'анастасия': 'Анастасии', 'настя': 'Насти',
+            'елена': 'Елены', 'лена': 'Лены', 'ольга': 'Ольги', 'оля': 'Оли',
+            'наталья': 'Натальи', 'наташа': 'Наташи', 'татьяна': 'Татьяны', 'таня': 'Тани',
+            'юлия': 'Юлии', 'юля': 'Юли', 'виктория': 'Виктории', 'вика': 'Вики',
+            'полина': 'Полины', 'поля': 'Поли', 'алина': 'Алины', 'ксения': 'Ксении', 'ксюша': 'Ксюши',
+            'софия': 'Софии', 'софья': 'Софьи', 'соня': 'Сони', 'ева': 'Евы',
+            'ирина': 'Ирины', 'ира': 'Иры', 'светлана': 'Светланы', 'света': 'Светы',
+            'влад': 'Влада', 'владислав': 'Владислава', 'владислава': 'Владиславы',
+            'егор': 'Егора', 'игорь': 'Игоря', 'олег': 'Олега', 'глеб': 'Глеба',
+            'борька': 'Борьки', 'боря': 'Бори', 'борис': 'Бориса',
+            'ваня': 'Вани', 'иван': 'Ивана', 'коля': 'Коли', 'николай': 'Николая',
+            'петя': 'Пети', 'пётр': 'Петра', 'петр': 'Петра',
+            'стёпа': 'Стёпы', 'степа': 'Стёпы', 'степан': 'Степана',
+            'тима': 'Тимы', 'тимур': 'Тимура', 'тимофей': 'Тимофея',
+            'гоша': 'Гоши', 'георгий': 'Георгия', 'ярослав': 'Ярослава', 'ярослава': 'Ярославы',
+            'марк': 'Марка', 'лев': 'Льва', 'матвей': 'Матвея', 'арсений': 'Арсения',
+            'сеня': 'Сени', 'марина': 'Марины', 'валерия': 'Валерии', 'лера': 'Леры',
+            'вероника': 'Вероники', 'ника': 'Ники', 'кристина': 'Кристины',
+            'диана': 'Дианы', 'карина': 'Карины', 'арина': 'Арины', 'ульяна': 'Ульяны',
+            'лиза': 'Лизы', 'елизавета': 'Елизаветы', 'милана': 'Миланы', 'алиса': 'Алисы',
+            'мари': 'Мари'
+        };
+
+        const MALE_NAMES_ON_VOWEL = new Set([
+            'никита', 'илья', 'данила', 'саша', 'женя', 'валя', 'шура',
+            'лёша', 'леша', 'паша', 'миша', 'дима', 'рома', 'серёжа', 'сережа',
+            'ваня', 'коля', 'петя', 'стёпа', 'степа', 'тима', 'гоша', 'сеня', 'боря'
+        ]);
+
+        const SIBILANTS_AND_VELARS = new Set(['г', 'к', 'х', 'ж', 'ч', 'ш', 'щ']);
+
+        function capitalizeWord(str) {
+            if (!str) return '';
+            return str.charAt(0).toUpperCase() + str.slice(1);
+        }
+
+        function isLikelySurname(lower) {
+            return /(ов|ова|ев|ева|ёв|ёва|ин|ина|ын|ына|ский|ская|цкий|цкая|ый|ой|ий|ая|яя|ко|енко|ук|юк|ич|ых|их)$/.test(lower);
+        }
+
+        function inflectSingleWordToGenitive(word, isSurname = false, isFemaleContext = false) {
+            if (!word) return '';
+            const clean = word.trim();
+            const lower = clean.toLowerCase();
+
+            if (!isSurname && NAME_EXCEPTIONS_GEN[lower]) {
+                return NAME_EXCEPTIONS_GEN[lower];
+            }
+
+            // Несклоняемые имена и фамилии (Мари, на -о, -е, -и, -у, -ю, -ых, -их, -аго, -яго)
+            if (/(о|е|и|у|ю|ых|их|аго|яго)$/.test(lower)) {
+                return capitalizeWord(clean);
+            }
+
+            if (isSurname) {
+                // Женские фамилии на согласную не склоняются
+                if (isFemaleContext && /[бвгджзйклмнпрстфхцчшщ]$/.test(lower)) {
+                    return capitalizeWord(clean);
+                }
+                if (/(ов|ев|ёв|ин|ын)$/.test(lower)) {
+                    return capitalizeWord(clean) + 'а';
+                }
+                if (/(ова|ева|ёва|ина|ына)$/.test(lower)) {
+                    return capitalizeWord(clean.slice(0, -1)) + 'ой';
+                }
+                if (lower.endsWith('ский') || lower.endsWith('цкий')) {
+                    return capitalizeWord(clean.slice(0, -2)) + 'ого';
+                }
+                if (lower.endsWith('ская') || lower.endsWith('цкая')) {
+                    return capitalizeWord(clean.slice(0, -2)) + 'ой';
+                }
+                if (lower.endsWith('ый') || lower.endsWith('ой') || lower.endsWith('ий')) {
+                    return capitalizeWord(clean.slice(0, -2)) + 'ого';
+                }
+                if (lower.endsWith('ая')) {
+                    return capitalizeWord(clean.slice(0, -2)) + 'ой';
+                }
+                if (lower.endsWith('яя')) {
+                    return capitalizeWord(clean.slice(0, -2)) + 'ей';
+                }
+            }
+
+            if (lower.endsWith('ия') || lower.endsWith('ья') || lower.endsWith('я')) {
+                return capitalizeWord(clean.slice(0, -1)) + 'и';
+            }
+            if (lower.endsWith('а')) {
+                const stem = clean.slice(0, -1);
+                const lastChar = stem.slice(-1).toLowerCase();
+                return capitalizeWord(stem) + (SIBILANTS_AND_VELARS.has(lastChar) ? 'и' : 'ы');
+            }
+            if (lower.endsWith('й')) {
+                return capitalizeWord(clean.slice(0, -1)) + 'я';
+            }
+            if (lower.endsWith('ь')) {
+                const femaleSoft = ['любовь', 'нинель', 'ассоль', 'руфь', 'юдифь'];
+                if (isFemaleContext || femaleSoft.includes(lower)) {
+                    return capitalizeWord(clean.slice(0, -1)) + 'и';
+                }
+                return capitalizeWord(clean.slice(0, -1)) + 'я';
+            }
+            if (/[бвгджзклмнпрстфхцчшщ]$/.test(lower)) {
+                return capitalizeWord(clean) + 'а';
+            }
+
+            return capitalizeWord(clean);
+        }
+
+        function formatRecipientGenitive(rawName) {
+            if (!rawName || !rawName.trim()) {
+                return 'Письмо для Тайного мечтателя';
+            }
+            const parts = rawName.trim().split(/\s+/);
+
+            // Определяем, введено ли «Фамилия Имя» или «Имя Фамилия»
+            let surnameIndex = -1;
+            if (parts.length >= 2) {
+                const firstLower = parts[0].toLowerCase();
+                const secondLower = parts[1].toLowerCase();
+                if (isLikelySurname(firstLower) && !isLikelySurname(secondLower)) {
+                    surnameIndex = 0;
+                } else {
+                    surnameIndex = 1;
+                }
+            }
+
+            // Определяем пол по имени для правильного склонения фамилии
+            const namePartLower = (surnameIndex === 0 && parts[1] ? parts[1] : parts[0]).toLowerCase();
+            const isFemale = (/(а|я)$/.test(namePartLower) && !MALE_NAMES_ON_VOWEL.has(namePartLower)) ||
+                ['любовь', 'мари', 'нинель'].includes(namePartLower);
+
+            const inflectedParts = parts.map((part, idx) => {
+                const treatAsSurname = (idx === surnameIndex);
+                if (part.includes('-')) {
+                    return part.split('-').map(sub => inflectSingleWordToGenitive(sub, treatAsSurname, isFemale)).join('-');
+                }
+                return inflectSingleWordToGenitive(part, treatAsSurname, isFemale);
+            });
+
+            return `Письмо для ${inflectedParts.join(' ')}`;
+        }
+
+        /**
+         * Состояние приложения
+         */
+        const state = {
+            author: 'Тайный мечтатель',
+            recipientTitle: 'Письмо для Тайного мечтателя',
+            wish: '',
+            reply: '',
+            certId: '',
+            isSasha: false,
+            isWishHidden: false,
+            lastReplyIndex: -1
+        };
+
+        // Элементы DOM
+        const formScreen = document.getElementById('formScreen');
+        const sendingScreen = document.getElementById('sendingScreen');
+        const resultScreen = document.getElementById('resultScreen');
+        const flyingEnvelope = document.getElementById('flyingEnvelope');
+
+        const wishForm = document.getElementById('wishForm');
+        const authorInput = document.getElementById('authorName');
+        const wishInput = document.getElementById('wishText');
+        const charCounter = document.getElementById('charCounter');
+
+        const toggleWishBtn = document.getElementById('toggleWishBtn');
+        const toggleWishIcon = document.getElementById('toggleWishIcon');
+        const toggleWishText = document.getElementById('toggleWishText');
+        const sashaEasterEggBox = document.getElementById('sashaEasterEggBox');
+        const cardSantaReply = document.getElementById('cardSantaReply');
+
+        const downloadBtn = document.getElementById('downloadBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // Тост-уведомление
+        let toastTimer;
+        function showToast(text, icon = '✨') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastText').textContent = text;
+            document.getElementById('toastIcon').textContent = icon;
+            toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+        }
+
+        // Счётчик символов
+        wishInput.addEventListener('input', () => {
+            charCounter.textContent = `${wishInput.value.length} / 350`;
+            if (wishInput.value.trim()) {
+                wishInput.classList.remove('input-error');
+            }
+        });
+
+        // Выбор случайного ответа без повтора предыдущего
+        function pickNextSantaReply() {
+            let idx = Math.floor(Math.random() * SANTA_WISHES.length);
+            if (SANTA_WISHES.length > 1 && idx === state.lastReplyIndex) {
+                idx = (idx + 1) % SANTA_WISHES.length;
+            }
+            state.lastReplyIndex = idx;
+            return SANTA_WISHES[idx];
+        }
+
+        // Отправка формы
+        wishForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const rawWish = wishInput.value.trim();
+            if (!rawWish) {
+                wishInput.classList.add('input-error');
+                wishInput.focus();
+                showToast('Напиши своё желание, чтобы Дед Мороз знал, о чём мечтать ✨', '✉️');
+                return;
+            }
+
+            const rawName = authorInput.value.trim();
+            state.author = rawName || 'Тайный мечтатель';
+            state.recipientTitle = formatRecipientGenitive(rawName);
+            state.wish = rawWish;
+            state.isSasha = checkIsSasha(rawName);
+            state.isWishHidden = false;
+
+            const randomCode = Math.floor(100 + Math.random() * 899);
+            state.certId = `№ 2027-${randomCode}`;
+            state.reply = pickNextSantaReply();
+
+            // Заполняем ответ и пасхалку
+            cardSantaReply.textContent = state.reply;
+
+            if (state.isSasha) {
+                sashaEasterEggBox.classList.remove('hidden');
+            } else {
+                sashaEasterEggBox.classList.add('hidden');
+            }
+
+            toggleWishIcon.textContent = '🙈';
+            toggleWishText.textContent = 'Скрыть текст';
+
+            // Отрисовываем открытку на Canvas
+            renderPostcardCanvas();
+
+            // Анимация отправки
+            formScreen.classList.add('hidden');
+            sendingScreen.classList.remove('hidden');
+
+            flyingEnvelope.classList.remove('animate-fly');
+            void flyingEnvelope.offsetWidth;
+            flyingEnvelope.classList.add('animate-fly');
+
+            setTimeout(() => {
+                sendingScreen.classList.add('hidden');
+                resultScreen.classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }, 1200);
+        });
+
+        // Скрытие / показ текста желания на открытке для безопасного скриншота
+        toggleWishBtn.addEventListener('click', () => {
+            state.isWishHidden = !state.isWishHidden;
+            if (state.isWishHidden) {
+                toggleWishIcon.textContent = '👁️';
+                toggleWishText.textContent = 'Показать текст';
+            } else {
+                toggleWishIcon.textContent = '🙈';
+                toggleWishText.textContent = 'Скрыть текст';
+            }
+            renderPostcardCanvas();
+        });
+
+        // Вернуться к форме
+        resetBtn.addEventListener('click', () => {
+            wishInput.value = '';
+            charCounter.textContent = '0 / 350';
+            resultScreen.classList.add('hidden');
+            formScreen.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        /**
+         * Отрисовка новогодней открытки-подтверждения (1080x1350) на HTML5 Canvas
+         */
+        function drawRoundedRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        function wrapTextLines(ctx, text, maxWidth) {
+            const words = text.split(' ');
+            const lines = [];
+            let currentLine = '';
+
+            for (let i = 0; i < words.length; i++) {
+                const testLine = currentLine ? currentLine + ' ' + words[i] : words[i];
+                if (ctx.measureText(testLine).width > maxWidth && currentLine) {
+                    lines.push(currentLine);
+                    currentLine = words[i];
+                } else {
+                    currentLine = testLine;
+                }
+            }
+            if (currentLine) lines.push(currentLine);
+            return lines;
+        }
+
+        function drawSnowPineTree(ctx, cx, baseY, width, height) {
+            const tiers = 3;
+            for (let t = 0; t < tiers; t++) {
+                const tierBaseY = baseY - height * (0.28 * t);
+                const tierTopY = tierBaseY - height * (0.48 - t * 0.04);
+                const halfW = (width * 0.5) * (1 - t * 0.22);
+
+                ctx.beginPath();
+                ctx.moveTo(cx, tierTopY);
+                ctx.lineTo(cx - halfW, tierBaseY);
+                ctx.lineTo(cx + halfW, tierBaseY);
+                ctx.closePath();
+                ctx.fillStyle = t === 0 ? '#0d3b3e' : (t === 1 ? '#124e52' : '#176166');
+                ctx.fill();
+
+                const snowH = (tierBaseY - tierTopY) * 0.42;
+                const snowHalfW = halfW * 0.42;
+                ctx.beginPath();
+                ctx.moveTo(cx, tierTopY);
+                ctx.lineTo(cx - snowHalfW, tierTopY + snowH);
+                ctx.quadraticCurveTo(cx, tierTopY + snowH * 0.72, cx + snowHalfW, tierTopY + snowH);
+                ctx.closePath();
+                ctx.fillStyle = '#F2F8FF';
+                ctx.fill();
+            }
+        }
+
+        function drawWinterTree(ctx, cx, baseY, scale) {
+            ctx.fillStyle = '#2b1d24';
+            ctx.fillRect(cx - 6 * scale, baseY - 75 * scale, 12 * scale, 75 * scale);
+
+            ctx.fillStyle = '#193d66';
+            ctx.beginPath();
+            ctx.arc(cx, baseY - 95 * scale, 42 * scale, 0, Math.PI * 2);
+            ctx.arc(cx - 26 * scale, baseY - 80 * scale, 30 * scale, 0, Math.PI * 2);
+            ctx.arc(cx + 26 * scale, baseY - 80 * scale, 30 * scale, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#E6F2FC';
+            ctx.beginPath();
+            ctx.arc(cx, baseY - 102 * scale, 36 * scale, Math.PI * 1.12, Math.PI * 1.88);
+            ctx.fill();
+        }
+
+        function renderPostcardCanvas() {
+            const canvas = document.getElementById('postcardPreviewCanvas');
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;   // 1080
+            const H = canvas.height;  // 1350
+
+            ctx.clearRect(0, 0, W, H);
+
+            // 1. Ночное зимнее небо (градиент)
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+            skyGrad.addColorStop(0, '#14142B');
+            skyGrad.addColorStop(0.5, '#26264A');
+            skyGrad.addColorStop(0.85, '#19386b');
+            skyGrad.addColorStop(1, '#234a87');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, W, H);
+
+            // 2. Мягкое северное сияние
+            const aurora1 = ctx.createRadialGradient(280, 180, 30, 280, 180, 480);
+            aurora1.addColorStop(0, 'rgba(134, 210, 197, 0.3)');
+            aurora1.addColorStop(1, 'rgba(134, 210, 197, 0)');
+            ctx.fillStyle = aurora1;
+            ctx.fillRect(0, 0, W, 650);
+
+            const aurora2 = ctx.createRadialGradient(820, 220, 30, 820, 220, 440);
+            aurora2.addColorStop(0, 'rgba(255, 20, 147, 0.22)');
+            aurora2.addColorStop(1, 'rgba(255, 20, 147, 0)');
+            ctx.fillStyle = aurora2;
+            ctx.fillRect(0, 0, W, 650);
+
+            // 3. Звёзды и полумесяц
+            ctx.fillStyle = '#FFD166';
+            ctx.beginPath();
+            ctx.arc(935, 115, 42, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#181836';
+            ctx.beginPath();
+            ctx.arc(954, 102, 36, 0, Math.PI * 2);
+            ctx.fill();
+
+            for (let i = 0; i < 65; i++) {
+                const sx = (i * 173 + 45) % W;
+                const sy = (i * 97 + 25) % 450;
+                const sr = (i % 3) + 1.5;
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.45 + (i % 5) * 0.1})`;
+                ctx.beginPath();
+                ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 4. Заголовок открытки
+            ctx.fillStyle = '#86D2C5';
+            ctx.font = 'bold 22px "Trebuchet MS", sans-serif';
+            ctx.fillText('КАНЦЕЛЯРИЯ ДЕДА МОРОЗА • 2027', 72, 92);
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 54px Georgia, serif';
+            ctx.fillText('С Новым 2027 годом!', 72, 152);
+
+            // 5. Центральный снежный свиток
+            const cardX = 64;
+            const cardY = 190;
+            const cardW = W - 128;
+            const cardH = state.isSasha ? 835 : 725;
+
+            drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 36);
+            ctx.fillStyle = 'rgba(14, 18, 40, 0.88)';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = 'rgba(255, 209, 102, 0.45)';
+            ctx.stroke();
+
+            // Шапка свитка
+            ctx.fillStyle = '#FFD166';
+            ctx.font = 'bold 20px "Trebuchet MS", sans-serif';
+            ctx.fillText('ОФИЦИАЛЬНОЕ ПОДТВЕРЖДЕНИЕ • ВЕЛИКИЙ УСТЮГ', 108, 245);
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 38px Georgia, serif';
+            const recipientLines = wrapTextLines(ctx, state.recipientTitle, cardW - 220).slice(0, 2);
+            let recY = 296;
+            recipientLines.forEach(line => {
+                ctx.fillText(line, 108, recY);
+                recY += 44;
+            });
+
+            ctx.fillStyle = '#86D2C5';
+            ctx.font = 'bold 22px monospace';
+            ctx.fillText(state.certId, W - 245, 245);
+
+            const dividerY = recY - 14;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(108, dividerY);
+            ctx.lineTo(W - 108, dividerY);
+            ctx.stroke();
+
+            // Блок желания внутри свитка
+            const wishDisplay = state.isWishHidden
+                ? '✨ Загадано самое искреннее желание ✨'
+                : `«${state.wish}»`;
+
+            ctx.font = state.isWishHidden ? 'bold 27px "Trebuchet MS", sans-serif' : 'italic 26px Georgia, serif';
+            const wishLines = wrapTextLines(ctx, wishDisplay, cardW - 140).slice(0, 4);
+            const wishBoxTop = dividerY + 22;
+            const wishBoxH = 74 + wishLines.length * 36;
+
+            drawRoundedRect(ctx, 108, wishBoxTop, cardW - 88, wishBoxH, 22);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
+            ctx.font = 'bold 19px "Trebuchet MS", sans-serif';
+            ctx.fillText('ТВОЁ ПИСЬМО', 136, wishBoxTop + 36);
+
+            let curY = wishBoxTop + 76;
+            ctx.fillStyle = state.isWishHidden ? '#FFD166' : '#FFFFFF';
+            ctx.font = state.isWishHidden ? 'bold 27px "Trebuchet MS", sans-serif' : 'italic 26px Georgia, serif';
+            wishLines.forEach(line => {
+                ctx.fillText(line, 136, curY);
+                curY += 36;
+            });
+
+            curY = wishBoxTop + wishBoxH + 32;
+
+            // Блок пасхалки для Саш
+            if (state.isSasha) {
+                const sashaText = 'Ох ты ж! В этом году я уже совсем запутался в Александрах — многовато вас в одном месте! Но всё учтено, все пожелания Саш услышим и исполним!';
+                ctx.font = '23px "Trebuchet MS", sans-serif';
+                const sashaLines = wrapTextLines(ctx, sashaText, cardW - 140);
+                const sashaBoxH = 60 + sashaLines.length * 32;
+
+                drawRoundedRect(ctx, 108, curY, cardW - 88, sashaBoxH, 22);
+                ctx.fillStyle = 'rgba(255, 20, 147, 0.2)';
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255, 209, 102, 0.65)';
+                ctx.stroke();
+
+                ctx.fillStyle = '#FFD166';
+                ctx.font = 'bold 18px "Trebuchet MS", sans-serif';
+                ctx.fillText('🎅 ОСОБАЯ ПОМЕТКА ДЕДА МОРОЗА:', 136, curY + 32);
+
+                let sy = curY + 66;
+                ctx.fillStyle = '#FFF3D1';
+                ctx.font = '23px "Trebuchet MS", sans-serif';
+                sashaLines.forEach(line => {
+                    ctx.fillText(line, 136, sy);
+                    sy += 32;
+                });
+
+                curY += sashaBoxH + 28;
+            }
+
+            // Слова Деда Мороза
+            ctx.fillStyle = '#E63946';
+            ctx.font = 'bold 20px "Trebuchet MS", sans-serif';
+            ctx.fillText('СЛОВА ДЕДА МОРОЗА:', 108, curY);
+            curY += 36;
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+            ctx.font = '26px Georgia, serif';
+            const replyLines = wrapTextLines(ctx, state.reply, cardW - 120).slice(0, 6);
+            replyLines.forEach(line => {
+                ctx.fillText(line, 108, curY);
+                curY += 36;
+            });
+
+            // Золотисто-красная сургучная печать в правом нижнем углу свитка
+            const sealX = W - 182;
+            const sealY = cardY + cardH - 78;
+            ctx.save();
+            ctx.translate(sealX, sealY);
+            ctx.rotate(-8 * Math.PI / 180);
+
+            const sealGrad = ctx.createRadialGradient(-15, -15, 8, 0, 0, 70);
+            sealGrad.addColorStop(0, '#ff6b6b');
+            sealGrad.addColorStop(0.6, '#d62828');
+            sealGrad.addColorStop(1, '#8d0801');
+            ctx.fillStyle = sealGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, 70, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#FFD166';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([7, 5]);
+            ctx.beginPath();
+            ctx.arc(0, 0, 60, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#FFF3D1';
+            ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('ПРИНЯТО К', 0, -18);
+            ctx.fillText('ИСПОЛНЕНИЮ', 0, -3);
+            ctx.fillStyle = '#FFD166';
+            ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+            ctx.fillText('ВЕЛИКИЙ УСТЮГ', 0, 14);
+            ctx.font = 'bold 16px "Trebuchet MS", sans-serif';
+            ctx.fillText('2027', 0, 34);
+            ctx.restore();
+
+            // 6. Многослойный заснеженный хвойный лес и деревья в инее снизу
+            ctx.fillStyle = '#132d54';
+            ctx.beginPath();
+            ctx.moveTo(0, 1170);
+            ctx.quadraticCurveTo(320, 1110, 620, 1165);
+            ctx.quadraticCurveTo(880, 1210, 1080, 1150);
+            ctx.lineTo(1080, 1350);
+            ctx.lineTo(0, 1350);
+            ctx.closePath();
+            ctx.fill();
+
+            const backTrees = [60, 190, 340, 490, 650, 810, 960, 1040];
+            backTrees.forEach((bx, idx) => {
+                const th = 140 + (idx % 3) * 35;
+                ctx.fillStyle = '#0e2445';
+                ctx.beginPath();
+                ctx.moveTo(bx, 1230 - th);
+                ctx.lineTo(bx - 42, 1230);
+                ctx.lineTo(bx + 42, 1230);
+                ctx.closePath();
+                ctx.fill();
+            });
+
+            drawWinterTree(ctx, 215, 1265, 1.15);
+            drawWinterTree(ctx, 865, 1265, 1.15);
+
+            drawSnowPineTree(ctx, 95, 1300, 195, 290);
+            drawSnowPineTree(ctx, 345, 1295, 145, 215);
+            drawSnowPineTree(ctx, 545, 1305, 125, 185);
+            drawSnowPineTree(ctx, 735, 1295, 150, 220);
+            drawSnowPineTree(ctx, 985, 1300, 200, 295);
+
+            // Мягкие передние сугробы
+            ctx.fillStyle = '#E1F0FC';
+            ctx.beginPath();
+            ctx.moveTo(0, 1265);
+            ctx.quadraticCurveTo(280, 1225, 560, 1268);
+            ctx.quadraticCurveTo(840, 1305, 1080, 1260);
+            ctx.lineTo(1080, 1350);
+            ctx.lineTo(0, 1350);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.moveTo(0, 1295);
+            ctx.quadraticCurveTo(360, 1265, 720, 1300);
+            ctx.quadraticCurveTo(920, 1320, 1080, 1290);
+            ctx.lineTo(1080, 1350);
+            ctx.lineTo(0, 1350);
+            ctx.closePath();
+            ctx.fill();
+
+            // Падающие снежинки поверх открытки
+            for (let i = 0; i < 60; i++) {
+                const fx = (i * 211 + 30) % W;
+                const fy = (i * 157 + 40) % H;
+                const fr = (i % 4) + 2;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+                ctx.beginPath();
+                ctx.arc(fx, fy, fr, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Декоративная праздничная рамка по периметру открытки
+            drawRoundedRect(ctx, 22, 22, W - 44, H - 44, 32);
+            ctx.strokeStyle = 'rgba(255, 209, 102, 0.35)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
+
+        // Скачивание открытки с Canvas в PNG
+        downloadBtn.addEventListener('click', () => {
+            try {
+                const canvas = document.getElementById('postcardPreviewCanvas');
+                const link = document.createElement('a');
+                link.download = 'otkrytka-deda-moroza.png';
+                link.href = canvas.toDataURL('image/png');
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                showToast('Новогодняя открытка сохранена! 🎄', '🎁');
+            } catch (err) {
+                console.error(err);
+                showToast('Не удалось сохранить файл — попробуй сделать скриншот', '📸');
+            }
+        });
+
+        /**
+         * Мягкий падающий снег на фоне страницы
+         */
+        (function initSnow() {
+            const canvas = document.getElementById('snowCanvas');
+            const ctx = canvas.getContext('2d');
+            let width = window.innerWidth;
+            let height = window.innerHeight;
+            let flakes = [];
+
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            const count = Math.min(80, Math.floor(width / 13));
+            for (let i = 0; i < count; i++) {
+                flakes.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: Math.random() * 2.8 + 1,
+                    vy: Math.random() * 0.85 + 0.35,
+                    vx: (Math.random() - 0.5) * 0.4,
+                    alpha: Math.random() * 0.6 + 0.25
+                });
+            }
+
+            function loop() {
+                ctx.clearRect(0, 0, width, height);
+                for (let i = 0; i < flakes.length; i++) {
+                    const f = flakes[i];
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+                    ctx.fill();
+
+                    f.y += f.vy;
+                    f.x += f.vx + Math.sin(f.y * 0.012) * 0.22;
+
+                    if (f.y > height + 5) {
+                        f.y = -5;
+                        f.x = Math.random() * width;
+                    }
+                    if (f.x > width + 5) f.x = -5;
+                    if (f.x < -5) f.x = width + 5;
+                }
+                requestAnimationFrame(loop);
+            }
+
+            window.addEventListener('load', loop);
+        })();
+    </script>
+</body>
+</html>
